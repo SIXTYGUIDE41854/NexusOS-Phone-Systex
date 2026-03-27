@@ -1,0 +1,7 @@
+{
+  "name": "NexusOS Phone System",
+  "description": "A mobile-inspired operating system interface with an integrated Google-powered search engine.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}

@@ -1,0 +1,70 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "rileyspargo05@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['email', 'name', 'apexNumber', 'createdAt']) &&
+             data.email is string &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.apexNumber is string && data.apexNumber.matches('^[0-9]{11}$') &&
+             data.createdAt is number;
+    }
+
+    function isValidContact(data) {
+      return data.keys().hasAll(['name', 'apexNumber', 'createdAt']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.apexNumber is string && data.apexNumber.matches('^[0-9]{11}$') &&
+             data.createdAt is number &&
+             (!('email' in data) || data.email is string) &&
+             (!('notes' in data) || data.notes is string);
+    }
+
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data);
+      allow update: if isOwner(userId) && 
+                    isValidUser(request.resource.data) &&
+                    request.resource.data.apexNumber == resource.data.apexNumber &&
+                    request.resource.data.createdAt == resource.data.createdAt &&
+                    (request.resource.data.name == resource.data.name || 
+                     request.time.toMillis() > resource.data.lastUpdatedNameAt + 30 * 24 * 60 * 60 * 1000);
+
+      match /contacts/{contactId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidContact(request.resource.data);
+        allow update: if isOwner(userId) && isValidContact(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    match /messages/{messageId} {
+      // Allow anyone authenticated to create a message (sending)
+      // We validate that the senderId matches their own apexNumber
+      allow create: if isAuthenticated() && 
+                    request.resource.data.senderId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.apexNumber &&
+                    request.resource.data.receiverId is string &&
+                    request.resource.data.text is string &&
+                    request.resource.data.text.size() < 1000;
+      
+      // Allow reading if the user is the sender or receiver
+      // This rule is designed to work with queries filtered by receiverId or senderId
+      allow read: if isAuthenticated() && 
+                  (resource.data.receiverId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.apexNumber ||
+                   resource.data.senderId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.apexNumber);
+    }
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "User account information including Apex number and onboarding status.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email" },
+        "name": { "type": "string" },
+        "apexNumber": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "lastUpdatedNameAt": { "type": "string", "format": "date-time" },
+        "isWifiEnabled": { "type": "boolean" }
+      },
+      "required": ["email", "name", "apexNumber", "createdAt"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "A message sent between users.",
+      "type": "object",
+      "properties": {
+        "senderId": { "type": "string" },
+        "receiverId": { "type": "string" },
+        "text": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderId", "receiverId", "text", "timestamp"]
+    },
+    "Contact": {
+      "title": "Contact",
+      "description": "A contact in the user's address book.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "apexNumber": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "notes": { "type": "string" },
+        "photoURL": { "type": "string", "description": "URL to the contact's profile picture." },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "apexNumber", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile documents."
+    },
+    "/users/{userId}/contacts/{contactId}": {
+      "schema": "Contact",
+      "description": "User's personal contacts."
+    },
+    "/messages/{messageId}": {
+      "schema": "Message",
+      "description": "Collection of all messages."
+    }
+  }
+}
